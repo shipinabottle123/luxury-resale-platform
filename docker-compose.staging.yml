@@ -1,0 +1,113 @@
+version: '3.8'
+
+services:
+  # PostgreSQL for Auth Service
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: luxury_resale
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password123
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # MongoDB for Scraper Service
+  mongodb:
+    image: mongo:7-jammy
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: password123
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    healthcheck:
+      test: echo 'db.runCommand("ping").ok' | mongosh localhost:27017/test --quiet
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis for Caching
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Auth Service
+  auth-service:
+    build:
+      context: ./backend/services/auth-service
+      dockerfile: Dockerfile
+    ports:
+      - "3001:3001"
+    environment:
+      - NODE_ENV=staging
+      - PORT=3001
+      - DATABASE_URL=postgresql://postgres:password123@postgres:5432/luxury_resale
+      - JWT_SECRET=staging_jwt_secret_change_in_production
+      - JWT_REFRESH_SECRET=staging_refresh_secret_change_in_production
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Scraper Service
+  scraper-service:
+    build:
+      context: ./backend/services/scraper-service
+      dockerfile: Dockerfile
+    ports:
+      - "3004:3004"
+    environment:
+      - NODE_ENV=staging
+      - PORT=3004
+      - MONGODB_URL=mongodb://admin:password123@mongodb:27017/luxury_resale?authSource=admin
+      - EBAY_CLIENT_ID=test_client_id
+      - EBAY_CLIENT_SECRET=test_client_secret
+      - STOCKX_API_KEY=test_api_key
+      - AUTO_START_SYNC=true
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # API Gateway
+  api-gateway:
+    build:
+      context: ./backend/api-gateway
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=staging
+      - PORT=3000
+      - AUTH_SERVICE_URL=http://auth-service:3001
+      - SCRAPER_SERVICE_URL=http://scraper-service:3004
+      - ALLOWED_ORIGINS=http://localhost:3001,http://localhost:3000
+    depends_on:
+      - auth-service
+      - scraper-service
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  mongodb_data:
+  redis_data:
+
+networks:
+  default:
+    name: luxury-resale-staging
