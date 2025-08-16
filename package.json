@@ -1,0 +1,30 @@
+{
+  "name": "luxury-resale-platform",
+  "version": "1.0.0",
+  "description": "Luxury resale aggregation platform",
+  "private": true,
+  "scripts": {
+    "prepare": "cd backend && npm run prepare",
+    "backend:install": "cd backend && npm install",
+    "backend:dev": "cd backend && npm run dev",
+    "backend:build": "cd backend && npm run build",
+    "backend:test": "cd backend && npm test",
+    "backend:lint": "cd backend && npm run lint",
+    "backend:format": "cd backend && npm run format",
+    "docker:up": "docker-compose up -d",
+    "docker:down": "docker-compose down",
+    "docker:clean": "docker-compose down -v",
+    "dev": "make dev",
+    "install": "make install"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/your-org/luxury-resale-platform.git"
+  },
+  "author": "",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0"
+  }
+}

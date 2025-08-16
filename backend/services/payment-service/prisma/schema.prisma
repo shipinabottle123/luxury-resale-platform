@@ -1,0 +1,163 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Transaction {
+  id                String            @id @default(uuid())
+  userId            String
+  amount            Decimal           @db.Decimal(10, 2)
+  currency          String            @default("USD")
+  status            TransactionStatus @default(PENDING)
+  type              TransactionType
+  provider          PaymentProvider
+  providerTransactionId String?       @unique
+  
+  // Idempotency for preventing duplicate charges
+  idempotencyKey    String?           @unique
+  
+  // Metadata for tracking
+  metadata          Json              @default("{}")
+  errorMessage      String?
+  
+  // Security & compliance
+  last4             String?           // Last 4 digits of card
+  paymentMethodType String?           // card, bank, paypal, etc
+  
+  // Timestamps
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  completedAt       DateTime?
+  
+  // Relations
+  paymentMethod     PaymentMethod?    @relation(fields: [paymentMethodId], references: [id])
+  paymentMethodId   String?
+  refunds           Refund[]
+  webhookEvents     WebhookEvent[]
+  
+  @@index([userId])
+  @@index([status])
+  @@index([createdAt])
+  @@index([idempotencyKey])
+}
+
+model PaymentMethod {
+  id                String            @id @default(uuid())
+  userId            String
+  provider          PaymentProvider
+  providerMethodId  String            @unique
+  type              String            // card, bank_account, paypal
+  last4             String?
+  brand             String?           // visa, mastercard, amex
+  expiryMonth       Int?
+  expiryYear        Int?
+  isDefault         Boolean           @default(false)
+  
+  // Tokenized data - never store raw card details
+  tokenizedData     Json              @default("{}")
+  
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  
+  transactions      Transaction[]
+  
+  @@index([userId])
+  @@unique([userId, providerMethodId])
+}
+
+model Refund {
+  id                String            @id @default(uuid())
+  transactionId     String
+  amount            Decimal           @db.Decimal(10, 2)
+  currency          String
+  status            RefundStatus      @default(PENDING)
+  reason            String?
+  providerRefundId  String?           @unique
+  
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  completedAt       DateTime?
+  
+  transaction       Transaction       @relation(fields: [transactionId], references: [id])
+  
+  @@index([transactionId])
+  @@index([status])
+}
+
+model WebhookEvent {
+  id                String            @id @default(uuid())
+  provider          PaymentProvider
+  eventType         String
+  eventId           String            @unique
+  payload           Json
+  processed         Boolean           @default(false)
+  processingError   String?
+  
+  transactionId     String?
+  transaction       Transaction?      @relation(fields: [transactionId], references: [id])
+  
+  createdAt         DateTime          @default(now())
+  processedAt       DateTime?
+  
+  @@index([provider, eventType])
+  @@index([processed])
+  @@index([createdAt])
+}
+
+model PaymentFee {
+  id                String            @id @default(uuid())
+  provider          PaymentProvider
+  feeType           FeeType
+  percentage        Decimal           @db.Decimal(5, 4) // e.g., 0.029 for 2.9%
+  fixedAmount       Decimal           @db.Decimal(10, 2) // e.g., 0.30
+  currency          String            @default("USD")
+  
+  effectiveFrom     DateTime          @default(now())
+  effectiveTo       DateTime?
+  
+  @@index([provider, feeType])
+  @@index([effectiveFrom, effectiveTo])
+}
+
+enum TransactionStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  CANCELLED
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+
+enum TransactionType {
+  PAYMENT
+  PAYOUT
+  REFUND
+  HOLD
+  RELEASE
+}
+
+enum PaymentProvider {
+  STRIPE
+  PAYPAL
+  KLARNA
+  PLATFORM_WALLET
+}
+
+enum RefundStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+enum FeeType {
+  TRANSACTION
+  PLATFORM
+  PROCESSING
+  INTERNATIONAL
+}

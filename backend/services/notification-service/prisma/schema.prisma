@@ -1,0 +1,211 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Notification {
+  id              String              @id @default(uuid())
+  userId          String
+  type            NotificationType
+  channel         NotificationChannel
+  status          NotificationStatus  @default(PENDING)
+  
+  // Content
+  subject         String?
+  content         String
+  templateId      String?
+  templateData    Json                @default("{}")
+  
+  // Recipient details
+  recipientEmail  String?
+  recipientPhone  String?
+  recipientToken  String?             // For push notifications
+  
+  // Tracking
+  priority        Priority            @default(MEDIUM)
+  scheduledFor    DateTime?
+  sentAt          DateTime?
+  deliveredAt     DateTime?
+  readAt          DateTime?
+  failedAt        DateTime?
+  errorMessage    String?
+  retryCount      Int                 @default(0)
+  maxRetries      Int                 @default(3)
+  
+  // Provider tracking
+  providerId      String?             // SendGrid/Twilio message ID
+  providerStatus  String?
+  
+  // Metadata
+  metadata        Json                @default("{}")
+  
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+  
+  // Relations
+  template        NotificationTemplate? @relation(fields: [templateId], references: [id])
+  events          NotificationEvent[]
+  
+  @@index([userId])
+  @@index([status])
+  @@index([type])
+  @@index([createdAt])
+  @@index([scheduledFor])
+}
+
+model NotificationTemplate {
+  id              String              @id @default(uuid())
+  name            String              @unique
+  type            NotificationType
+  channel         NotificationChannel
+  
+  // Template content
+  subject         String?             // For emails
+  htmlTemplate    String?             // HTML template
+  textTemplate    String              // Plain text template
+  mjmlTemplate    String?             // MJML for responsive emails
+  
+  // Variables expected in template
+  variables       Json                @default("[]")
+  
+  isActive        Boolean             @default(true)
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+  
+  notifications   Notification[]
+  
+  @@index([name])
+  @@index([type, channel])
+}
+
+model NotificationEvent {
+  id              String              @id @default(uuid())
+  notificationId  String
+  event           String              // sent, delivered, opened, clicked, bounced, failed
+  timestamp       DateTime            @default(now())
+  metadata        Json                @default("{}")
+  
+  notification    Notification        @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  
+  @@index([notificationId])
+  @@index([event])
+  @@index([timestamp])
+}
+
+model UserPreference {
+  id              String              @id @default(uuid())
+  userId          String              @unique
+  
+  // Channel preferences
+  emailEnabled    Boolean             @default(true)
+  smsEnabled      Boolean             @default(true)
+  pushEnabled     Boolean             @default(true)
+  
+  // Notification type preferences
+  marketingEmails Boolean             @default(true)
+  priceAlerts     Boolean             @default(true)
+  orderUpdates    Boolean             @default(true)
+  newListings     Boolean             @default(true)
+  recommendations Boolean             @default(true)
+  
+  // Quiet hours (stored as HH:MM in user's timezone)
+  quietHoursStart String?             // e.g., "22:00"
+  quietHoursEnd   String?             // e.g., "08:00"
+  timezone        String              @default("UTC")
+  
+  // Frequency limits
+  maxDailyEmails  Int                 @default(10)
+  maxDailySms     Int                 @default(5)
+  maxDailyPush    Int                 @default(20)
+  
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+  
+  @@index([userId])
+}
+
+model NotificationQueue {
+  id              String              @id @default(uuid())
+  jobId           String              @unique
+  type            String
+  data            Json
+  status          QueueStatus         @default(PENDING)
+  attempts        Int                 @default(0)
+  error           String?
+  processedAt     DateTime?
+  createdAt       DateTime            @default(now())
+  
+  @@index([status])
+  @@index([createdAt])
+}
+
+model UnsubscribeToken {
+  id              String              @id @default(uuid())
+  userId          String
+  token           String              @unique
+  type            NotificationType?   // Optional: unsubscribe from specific type
+  expiresAt       DateTime
+  usedAt          DateTime?
+  createdAt       DateTime            @default(now())
+  
+  @@index([token])
+  @@index([userId])
+}
+
+enum NotificationType {
+  WELCOME
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+  PAYMENT_SUCCESS
+  PAYMENT_FAILED
+  REFUND_PROCESSED
+  ORDER_CONFIRMED
+  ORDER_SHIPPED
+  ORDER_DELIVERED
+  PRICE_DROP
+  NEW_LISTING_MATCH
+  OFFER_RECEIVED
+  OFFER_ACCEPTED
+  OFFER_REJECTED
+  SELLER_MESSAGE
+  SYSTEM_ANNOUNCEMENT
+  MARKETING
+}
+
+enum NotificationChannel {
+  EMAIL
+  SMS
+  PUSH
+  IN_APP
+}
+
+enum NotificationStatus {
+  PENDING
+  QUEUED
+  SENDING
+  SENT
+  DELIVERED
+  READ
+  FAILED
+  BOUNCED
+  UNSUBSCRIBED
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum QueueStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  RETRYING
+}

@@ -1,0 +1,94 @@
+services:
+  - type: web
+    name: luxury-resale-api-gateway
+    env: node
+    region: oregon
+    plan: starter
+    buildCommand: cd backend/api-gateway && npm ci && npm run build
+    startCommand: cd backend/api-gateway && npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 3000
+      - key: AUTH_SERVICE_URL
+        fromService:
+          type: web
+          name: luxury-resale-auth-service
+          property: host
+      - key: SEARCH_SERVICE_URL
+        fromService:
+          type: web
+          name: luxury-resale-search-service
+          property: host
+      - key: SCRAPER_SERVICE_URL
+        fromService:
+          type: web
+          name: luxury-resale-scraper-service
+          property: host
+
+  - type: web
+    name: luxury-resale-auth-service
+    env: node
+    region: oregon
+    plan: starter
+    buildCommand: cd backend/services/auth-service && npm ci && npm run build
+    startCommand: cd backend/services/auth-service && npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 3001
+      - key: DATABASE_URL
+        fromDatabase:
+          name: luxury-resale-postgres
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+
+  - type: web
+    name: luxury-resale-scraper-service
+    env: node
+    region: oregon
+    plan: starter
+    buildCommand: cd backend/services/scraper-service && npm ci && npm run build
+    startCommand: cd backend/services/scraper-service && npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 3004
+      - key: MONGODB_URL
+        fromDatabase:
+          name: luxury-resale-mongodb
+          property: connectionString
+      - key: AUTO_START_SYNC
+        value: "true"
+
+  - type: web
+    name: luxury-resale-frontend
+    env: static
+    region: oregon
+    plan: starter
+    buildCommand: cd frontend && npm ci && npm run build
+    staticPublishPath: frontend/dist
+    envVars:
+      - key: NEXT_PUBLIC_API_URL
+        fromService:
+          type: web
+          name: luxury-resale-api-gateway
+          property: host
+
+databases:
+  - name: luxury-resale-postgres
+    databaseName: luxury_resale
+    user: luxury_user
+    plan: starter
+
+  - name: luxury-resale-mongodb
+    plan: starter

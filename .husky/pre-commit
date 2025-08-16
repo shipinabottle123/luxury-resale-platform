@@ -1,0 +1,21 @@
+#!/usr/bin/env sh
+. "$(dirname -- "$0")/_/husky.sh"
+
+# Change to backend directory for checks
+cd backend
+
+# Run lint-staged for formatting and linting
+npx lint-staged
+
+# Run type checking
+echo "Running TypeScript type checking..."
+npm run build --workspaces -- --noEmit
+
+# Check for console.log statements in production code
+echo "Checking for console.log statements..."
+if grep -r "console.log" --include="*.ts" --exclude-dir="node_modules" --exclude-dir="dist" --exclude="*.test.ts" --exclude="*.spec.ts" .; then
+  echo "❌ Error: console.log statements found in production code. Please use logger instead."
+  exit 1
+fi
+
+echo "✅ Pre-commit checks passed!"

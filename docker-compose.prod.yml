@@ -1,0 +1,103 @@
+version: '3.8'
+
+services:
+  # API Gateway
+  api-gateway:
+    build:
+      context: ./backend/api-gateway
+      dockerfile: Dockerfile.prod
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - AUTH_SERVICE_URL=http://auth-service:3001
+      - SEARCH_SERVICE_URL=http://search-service:3002
+      - SCRAPER_SERVICE_URL=http://scraper-service:3004
+      - PAYMENT_SERVICE_URL=http://payment-service:3005
+      - NOTIFICATION_SERVICE_URL=http://notification-service:3006
+    depends_on:
+      - auth-service
+      - search-service
+      - scraper-service
+    restart: unless-stopped
+
+  # Auth Service
+  auth-service:
+    build:
+      context: ./backend/services/auth-service
+      dockerfile: Dockerfile.prod
+    ports:
+      - "3001:3001"
+    environment:
+      - NODE_ENV=production
+      - PORT=3001
+      - DATABASE_URL=${DATABASE_URL}
+      - JWT_SECRET=${JWT_SECRET}
+      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET}
+      - BCRYPT_ROUNDS=12
+    restart: unless-stopped
+
+  # Search Service
+  search-service:
+    build:
+      context: ./backend/services/search-service
+      dockerfile: Dockerfile.prod
+    ports:
+      - "3002:3002"
+    environment:
+      - NODE_ENV=production
+      - PORT=3002
+      - ELASTICSEARCH_URL=${ELASTICSEARCH_URL}
+      - REDIS_URL=${REDIS_URL}
+    restart: unless-stopped
+
+  # Scraper Service
+  scraper-service:
+    build:
+      context: ./backend/services/scraper-service
+      dockerfile: Dockerfile.prod
+    ports:
+      - "3004:3004"
+    environment:
+      - NODE_ENV=production
+      - PORT=3004
+      - MONGODB_URL=${MONGODB_URL}
+      - ELASTICSEARCH_URL=${ELASTICSEARCH_URL}
+      - EBAY_CLIENT_ID=${EBAY_CLIENT_ID}
+      - EBAY_CLIENT_SECRET=${EBAY_CLIENT_SECRET}
+      - STOCKX_API_KEY=${STOCKX_API_KEY}
+      - AUTO_START_SYNC=true
+    restart: unless-stopped
+
+  # Payment Service
+  payment-service:
+    build:
+      context: ./backend/services/payment-service
+      dockerfile: Dockerfile.prod
+    ports:
+      - "3005:3005"
+    environment:
+      - NODE_ENV=production
+      - PORT=3005
+      - STRIPE_SECRET_KEY=${STRIPE_SECRET_KEY}
+      - STRIPE_WEBHOOK_SECRET=${STRIPE_WEBHOOK_SECRET}
+    restart: unless-stopped
+
+  # Notification Service
+  notification-service:
+    build:
+      context: ./backend/services/notification-service
+      dockerfile: Dockerfile.prod
+    ports:
+      - "3006:3006"
+    environment:
+      - NODE_ENV=production
+      - PORT=3006
+      - SENDGRID_API_KEY=${SENDGRID_API_KEY}
+      - REDIS_URL=${REDIS_URL}
+    restart: unless-stopped
+
+networks:
+  default:
+    name: luxury-resale-network

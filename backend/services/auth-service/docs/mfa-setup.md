@@ -1,0 +1,268 @@
+# Multi-Factor Authentication (MFA) Setup Guide
+
+## Overview
+The auth service supports TOTP-based multi-factor authentication using authenticator apps like Google Authenticator, Authy, or Microsoft Authenticator.
+
+## Features
+- TOTP (Time-based One-Time Password) authentication
+- QR code generation for easy setup
+- Backup codes for account recovery
+- Encrypted storage of secrets
+- Support for multiple authenticator apps
+
+## API Endpoints
+
+### 1. Setup MFA
+```http
+POST /api/v1/auth/mfa/setup
+Authorization: Bearer <jwt-token>
+```
+
+Returns:
+```json
+{
+  "success": true,
+  "data": {
+    "secret": "JBSWY3DPEHPK3PXP",
+    "qrCodeUrl": "data:image/png;base64,...",
+    "backupCodes": [
+      "A1B2C3D4",
+      "E5F6G7H8",
+      ...
+    ],
+    "message": "Scan the QR code with your authenticator app and verify with a code to enable MFA"
+  }
+}
+```
+
+### 2. Verify and Enable MFA
+```http
+POST /api/v1/auth/mfa/verify
+Authorization: Bearer <jwt-token>
+Content-Type: application/json
+
+{
+  "token": "123456"
+}
+```
+
+### 3. Authenticate with MFA (During Login)
+```http
+POST /api/v1/auth/mfa/authenticate
+Content-Type: application/json
+
+{
+  "userId": "user-id",
+  "token": "123456",
+  "tempToken": "temporary-token-from-login"
+}
+```
+
+### 4. Check MFA Status
+```http
+GET /api/v1/auth/mfa/status
+Authorization: Bearer <jwt-token>
+```
+
+### 5. Disable MFA
+```http
+DELETE /api/v1/auth/mfa/disable
+Authorization: Bearer <jwt-token>
+Content-Type: application/json
+
+{
+  "password": "user-password",
+  "token": "123456"
+}
+```
+
+### 6. Regenerate Backup Codes
+```http
+POST /api/v1/auth/mfa/backup-codes
+Authorization: Bearer <jwt-token>
+Content-Type: application/json
+
+{
+  "token": "123456"
+}
+```
+
+## User Flow
+
+### Enabling MFA
+
+1. **User initiates MFA setup**
+   - Call `/api/v1/auth/mfa/setup`
+   - Display QR code to user
+   - Show backup codes (user should save these)
+
+2. **User scans QR code**
+   - User opens authenticator app
+   - Scans the QR code or enters secret manually
+   - App starts generating TOTP codes
+
+3. **User verifies setup**
+   - User enters current TOTP code
+   - Call `/api/v1/auth/mfa/verify` with the code
+   - MFA is now enabled
+
+### Login with MFA
+
+1. **Initial login**
+   ```javascript
+   const response = await fetch('/api/v1/auth/login', {
+     method: 'POST',
+     body: JSON.stringify({ email, password })
+   });
+   
+   const data = await response.json();
+   
+   if (data.requiresMfa) {
+     // Redirect to MFA verification
+     showMfaPrompt(data.userId, data.tempToken);
+   }
+   ```
+
+2. **MFA verification**
+   ```javascript
+   const mfaResponse = await fetch('/api/v1/auth/mfa/authenticate', {
+     method: 'POST',
+     body: JSON.stringify({
+       userId: data.userId,
+       tempToken: data.tempToken,
+       token: mfaCode // From user input
+     })
+   });
+   
+   const tokens = await mfaResponse.json();
+   // Store tokens and proceed
+   ```
+
+## Frontend Integration Example
+
+### React Component for MFA Setup
+
+```jsx
+import { useState } from 'react';
+
+function MfaSetup() {
+  const [qrCode, setQrCode] = useState('');
+  const [backupCodes, setBackupCodes] = useState([]);
+  const [verificationCode, setVerificationCode] = useState('');
+  const [step, setStep] = useState(1);
+
+  const setupMfa = async () => {
+    const response = await fetch('/api/v1/auth/mfa/setup', {
+      headers: { 'Authorization': `Bearer ${getToken()}` }
+    });
+    
+    const data = await response.json();
+    setQrCode(data.data.qrCodeUrl);
+    setBackupCodes(data.data.backupCodes);
+    setStep(2);
+  };
+
+  const verifyMfa = async () => {
+    const response = await fetch('/api/v1/auth/mfa/verify', {
+      method: 'POST',
+      headers: { 
+        'Authorization': `Bearer ${getToken()}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ token: verificationCode })
+    });
+    
+    if (response.ok) {
+      setStep(3);
+    }
+  };
+
+  return (
+    <div>
+      {step === 1 && (
+        <button onClick={setupMfa}>Enable MFA</button>
+      )}
+      
+      {step === 2 && (
+        <div>
+          <h3>Scan QR Code</h3>
+          <img src={qrCode} alt="MFA QR Code" />
+          
+          <h4>Backup Codes (Save these!)</h4>
+          <ul>
+            {backupCodes.map(code => <li key={code}>{code}</li>)}
+          </ul>
+          
+          <input
+            type="text"
+            placeholder="Enter verification code"
+            value={verificationCode}
+            onChange={(e) => setVerificationCode(e.target.value)}
+          />
+          <button onClick={verifyMfa}>Verify</button>
+        </div>
+      )}
+      
+      {step === 3 && (
+        <div>MFA Successfully Enabled!</div>
+      )}
+    </div>
+  );
+}
+```
+
+## Security Considerations
+
+1. **Secret Storage**
+   - All TOTP secrets are encrypted using AES-256-GCM
+   - Encryption key derived from JWT secret
+   - Secrets never exposed in plaintext
+
+2. **Backup Codes**
+   - Single-use only (removed after use)
+   - Encrypted storage
+   - 10 codes generated by default
+   - Can be regenerated if lost
+
+3. **Time Window**
+   - TOTP codes valid for ±2 time steps (60 seconds)
+   - Accounts for clock skew between devices
+
+4. **Rate Limiting**
+   - Implement rate limiting on verification endpoints
+   - Prevent brute force attacks
+
+## Testing MFA
+
+### Manual Testing
+1. Install an authenticator app (Google Authenticator, Authy, etc.)
+2. Run the auth service
+3. Create a test user and authenticate
+4. Call the MFA setup endpoint
+5. Scan the QR code with your app
+6. Verify with the generated code
+
+### Automated Testing
+```bash
+cd backend/services/auth-service
+npm test -- mfa.service.test.ts
+```
+
+## Troubleshooting
+
+### Common Issues
+
+1. **Invalid verification code**
+   - Check device time synchronization
+   - Ensure correct secret was scanned
+   - Try codes from adjacent time windows
+
+2. **Lost authenticator device**
+   - Use backup codes to login
+   - Disable and re-enable MFA
+   - Contact support for account recovery
+
+3. **Backup codes not working**
+   - Ensure exact match (case-sensitive)
+   - Check if code was already used
+   - Verify codes haven't expired

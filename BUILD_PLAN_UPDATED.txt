@@ -1,0 +1,553 @@
+================================================================================
+LUXURY RESALE AGGREGATOR PLATFORM - UPDATED TECHNICAL BUILD PLAN
+================================================================================
+Author: Senior Full Stack Engineer
+Original Date: 2025-08-08
+Updated: 2025-08-15
+Project: Treasure Hunt - Luxury Resale Aggregation Platform
+Status: Phase 1 Complete, Phase 2-3 Partially Complete
+
+================================================================================
+EXECUTIVE SUMMARY - REVISED
+================================================================================
+
+This updated build plan reflects the current implementation status and provides 
+a pragmatic path forward. Significant progress has been made with backend 
+infrastructure substantially ahead of the original timeline.
+
+COMPLETED WORK:
+- API Gateway with full routing, circuit breakers, and load balancing
+- Worker infrastructure with 6 specialized workers
+- Advanced Elasticsearch search service (Phase 3 work completed early)
+- Authentication service with RBAC
+- Comprehensive testing infrastructure (100+ tests)
+- CI/CD pipeline with GitHub Actions
+- Docker Compose development environment
+
+REVISED TIMELINE: 
+- MVP: 3-4 months (backend 70% complete)
+- Full Platform: 8-10 months
+- Current Team: 1 developer (scale to 4-6 for acceleration)
+
+================================================================================
+CURRENT ARCHITECTURE STATUS
+================================================================================
+
+COMPLETED COMPONENTS:
+------------------------
+✅ API Gateway (Express + Circuit Breakers + Load Balancer)
+  - Service registry and health monitoring
+  - Rate limiting and request transformation
+  - Metrics collection (Prometheus compatible)
+  - Response aggregation for composite endpoints
+
+✅ Worker Infrastructure (RabbitMQ + Node.js)
+  - EmailWorker (templates, bulk operations)
+  - SearchIndexWorker (Elasticsearch sync)
+  - ScraperWorker (rate-limited, compliant)
+  - PaymentWorker (transaction processing)
+  - NotificationWorker (multi-channel)
+  - CronScheduler (10+ scheduled jobs)
+
+✅ Search Service (Elasticsearch)
+  - 7 indices with advanced mappings
+  - Vector similarity search (ML-ready)
+  - Faceted search and aggregations
+  - Redis caching layer
+  - Autocomplete with fuzzy matching
+
+✅ Authentication Foundation
+  - JWT-based auth with refresh tokens
+  - Prisma ORM with PostgreSQL
+  - RBAC (USER, PREMIUM, ADMIN, SUPPORT)
+  - Session management
+
+✅ Testing & Quality
+  - Jest with TypeScript support
+  - Unit, Integration, E2E tests
+  - Coverage reporting configured
+  - CI/CD with GitHub Actions
+
+✅ Development Environment
+  - Docker Compose with all services
+  - PostgreSQL, MongoDB, Redis, Elasticsearch, RabbitMQ
+  - Environment configuration management
+
+================================================================================
+PHASE 2: IMMEDIATE PRIORITIES (Weeks 1-3 from now)
+================================================================================
+
+2.1 COMPLETE BACKEND SERVICES (Week 1)
+---------------------------------------
+Priority: Transform existing workers into full REST API services
+
+Auth Service Enhancement:
+  ✓ Existing: JWT, RBAC, Prisma schema
+  TODO:
+    - [ ] Add OAuth2 providers (Google, Apple)
+    - [ ] Implement MFA (TOTP)
+    - [ ] Password reset flow
+    - [ ] Email verification
+    - [ ] Rate limiting per endpoint
+    
+Payment Service API:
+  ✓ Existing: PaymentWorker for processing
+  TODO:
+    - [ ] Stripe integration endpoints
+    - [ ] Payment method management
+    - [ ] Transaction history API
+    - [ ] Refund processing
+    - [ ] Webhook handlers
+    
+Notification Service API:
+  ✓ Existing: NotificationWorker with channels
+  TODO:
+    - [ ] Preference management endpoints
+    - [ ] Template management
+    - [ ] Delivery status tracking
+    - [ ] Unsubscribe handling
+    
+Scraper Service API:
+  ✓ Existing: ScraperWorker with compliance
+  TODO:
+    - [ ] Admin API for rule management
+    - [ ] Scraping job scheduling API
+    - [ ] Platform status monitoring
+    - [ ] Data quality metrics
+
+2.2 LEGAL COMPLIANCE & DATA ACQUISITION (Week 2)
+------------------------------------------------
+Priority: Implement compliant data acquisition for 2-3 platforms
+
+Platform Integration Priority:
+  1. eBay (HAS API - start here)
+     - [ ] Official API integration
+     - [ ] OAuth setup
+     - [ ] Rate limit compliance
+     - [ ] Data mapping to our schema
+     
+  2. StockX (HAS API)
+     - [ ] API key management
+     - [ ] Product search integration
+     - [ ] Price history tracking
+     - [ ] Webhook setup for updates
+     
+  3. Vestiaire Collective (Scraping with compliance)
+     - [ ] Robots.txt parser implementation
+     - [ ] Rate limiting (1 req/sec)
+     - [ ] User-agent rotation
+     - [ ] Session management
+
+Legal Compliance Framework:
+  - [ ] Automated robots.txt checking
+  - [ ] Per-domain rate limiting
+  - [ ] Compliance audit logging
+  - [ ] DMCA takedown system
+  - [ ] Terms of Service monitoring
+
+Data Pipeline:
+  - [ ] Incremental update strategy
+  - [ ] Deduplication logic
+  - [ ] Image URL validation (no storage)
+  - [ ] Price history tracking
+  - [ ] Availability monitoring
+
+2.3 FRONTEND MVP (Week 3)
+-------------------------
+Priority: Basic functional UI for testing and demonstration
+
+Next.js 14 App Structure:
+  /app
+    /(auth)
+      /login
+      /register
+      /reset-password
+    /(main)
+      /search
+      /listings/[id]
+      /favorites
+      /alerts
+    /(user)
+      /profile
+      /settings
+    /api  # Next.js API routes for BFF pattern
+
+Core Pages:
+  - [ ] Search page with filters
+  - [ ] Listing detail page
+  - [ ] User authentication flow
+  - [ ] Basic user dashboard
+  - [ ] Responsive design (mobile-first)
+
+Tech Stack:
+  - Next.js 14 with App Router
+  - TypeScript
+  - Tailwind CSS + shadcn/ui
+  - React Query for data fetching
+  - Zustand for state management
+
+================================================================================
+PHASE 3: PLATFORM ENHANCEMENT (Weeks 4-8)
+================================================================================
+
+3.1 ADDITIONAL PLATFORM INTEGRATIONS (Weeks 4-5)
+------------------------------------------------
+Complete Integration for Remaining Platforms:
+  
+  4. The RealReal
+     - [ ] Custom scraper implementation
+     - [ ] Authentication handling
+     - [ ] Product categorization mapping
+     
+  5. Fashionphile
+     - [ ] API investigation
+     - [ ] Scraper fallback
+     - [ ] Condition grading normalization
+     
+  6. Rebag
+     - [ ] Platform-specific parser
+     - [ ] Clair trade-in price tracking
+     
+  7. Poshmark
+     - [ ] Social features integration
+     - [ ] Seller rating aggregation
+     
+  8. ThreadUp
+     - [ ] Bulk listing handling
+     - [ ] Size chart normalization
+     
+  9. What Goes Around NYC
+     - [ ] Vintage categorization
+     - [ ] Rare items flagging
+
+3.2 ML/AI FEATURES (Weeks 6-7)
+------------------------------
+Recommendation Engine:
+  - [ ] Collaborative filtering implementation
+  - [ ] Content-based recommendations
+  - [ ] Purchase prediction model
+  - [ ] Price drop prediction
+  - [ ] Similar items using embeddings
+
+Image Search:
+  - [ ] Visual similarity using ResNet/EfficientNet
+  - [ ] Color extraction and matching
+  - [ ] Style classification
+  - [ ] Defect detection for condition grading
+
+Search Enhancement:
+  - [ ] Query understanding (NLP)
+  - [ ] Personalized ranking
+  - [ ] Trending items detection
+  - [ ] Seasonal adjustments
+
+3.3 ADVANCED FEATURES (Week 8)
+------------------------------
+Price Analytics:
+  - [ ] Historical price tracking
+  - [ ] Market value estimation
+  - [ ] Deal score calculation
+  - [ ] Price alert optimization
+
+User Features:
+  - [ ] Advanced wishlist management
+  - [ ] Collection tracking
+  - [ ] Size profile and fit prediction
+  - [ ] Style quiz and profiling
+
+Social Features:
+  - [ ] User reviews and ratings
+  - [ ] Expert authentication program
+  - [ ] Community discussions
+  - [ ] Influencer partnerships
+
+================================================================================
+PHASE 4: PRODUCTION READINESS (Weeks 9-12)
+================================================================================
+
+4.1 PERFORMANCE OPTIMIZATION (Week 9)
+-------------------------------------
+Backend Optimization:
+  - [ ] Database query optimization
+  - [ ] Elasticsearch query tuning
+  - [ ] Redis cache strategy refinement
+  - [ ] API response time < 200ms p95
+  - [ ] Connection pooling optimization
+
+Frontend Optimization:
+  - [ ] Next.js ISR/SSG implementation
+  - [ ] Image optimization (Next/Image)
+  - [ ] Bundle size reduction
+  - [ ] Core Web Vitals optimization
+  - [ ] PWA implementation
+
+4.2 INFRASTRUCTURE & DEPLOYMENT (Week 10)
+-----------------------------------------
+Cloud Infrastructure (AWS/GCP):
+  - [ ] Terraform infrastructure as code
+  - [ ] Kubernetes manifests (EKS/GKE)
+  - [ ] Auto-scaling configuration
+  - [ ] Load balancer setup
+  - [ ] CDN configuration (CloudFront/Cloudflare)
+
+Monitoring & Observability:
+  - [ ] Grafana dashboards
+  - [ ] Prometheus metrics aggregation
+  - [ ] ELK stack for logging
+  - [ ] Sentry error tracking
+  - [ ] PagerDuty alerting
+
+Security Hardening:
+  - [ ] Security audit
+  - [ ] Penetration testing
+  - [ ] OWASP compliance
+  - [ ] SSL/TLS configuration
+  - [ ] WAF setup
+
+4.3 TESTING & QUALITY ASSURANCE (Week 11)
+-----------------------------------------
+Testing Coverage:
+  - [ ] Unit test coverage > 80%
+  - [ ] Integration test automation
+  - [ ] E2E test scenarios
+  - [ ] Performance testing (K6/JMeter)
+  - [ ] Security testing
+
+Quality Gates:
+  - [ ] Code review process
+  - [ ] Automated quality checks
+  - [ ] Performance budgets
+  - [ ] Accessibility testing (WCAG 2.1)
+  - [ ] Cross-browser testing
+
+4.4 LAUNCH PREPARATION (Week 12)
+--------------------------------
+Documentation:
+  - [ ] API documentation (OpenAPI/Swagger)
+  - [ ] User documentation
+  - [ ] Admin documentation
+  - [ ] Deployment runbooks
+  - [ ] Disaster recovery plan
+
+Legal & Compliance:
+  - [ ] Terms of Service
+  - [ ] Privacy Policy
+  - [ ] GDPR/CCPA compliance
+  - [ ] Cookie policy
+  - [ ] Attribution requirements
+
+Marketing & Analytics:
+  - [ ] Google Analytics 4
+  - [ ] Mixpanel/Segment integration
+  - [ ] SEO optimization
+  - [ ] Social media pixels
+  - [ ] Email marketing setup
+
+================================================================================
+PHASE 5: POST-LAUNCH GROWTH (Months 4-6)
+================================================================================
+
+5.1 MOBILE APPLICATIONS
+-----------------------
+React Native Development:
+  - [ ] iOS app development
+  - [ ] Android app development
+  - [ ] Push notifications
+  - [ ] Biometric authentication
+  - [ ] Offline capabilities
+
+App Store Optimization:
+  - [ ] App store listings
+  - [ ] Screenshots and videos
+  - [ ] Keyword optimization
+  - [ ] Review management
+
+5.2 MARKETPLACE FEATURES
+------------------------
+Seller Tools:
+  - [ ] Bulk listing tools
+  - [ ] Inventory management
+  - [ ] Sales analytics
+  - [ ] Automated repricing
+
+Buyer Protection:
+  - [ ] Authentication service
+  - [ ] Return management
+  - [ ] Dispute resolution
+  - [ ] Insurance options
+
+5.3 PREMIUM FEATURES
+--------------------
+Subscription Tiers:
+  - [ ] Premium search filters
+  - [ ] Early access to deals
+  - [ ] Unlimited alerts
+  - [ ] Personal shopping service
+  - [ ] API access for power users
+
+Enterprise Features:
+  - [ ] B2B marketplace
+  - [ ] Wholesale buying
+  - [ ] White-label solution
+  - [ ] Custom integrations
+
+================================================================================
+IMMEDIATE ACTION ITEMS (Next 2 Weeks)
+================================================================================
+
+Week 1 Priorities:
+-----------------
+1. Complete REST APIs for existing workers
+   - Transform workers into full microservices
+   - Add OpenAPI documentation
+   - Implement remaining CRUD operations
+
+2. Integrate official APIs (eBay, StockX)
+   - Set up API credentials
+   - Implement data ingestion pipelines
+   - Map external schemas to internal
+
+3. Start frontend development
+   - Set up Next.js project
+   - Implement authentication flow
+   - Create search interface
+
+Week 2 Priorities:
+-----------------
+1. Add 2-3 more platform integrations
+   - Focus on compliant scraping
+   - Implement rate limiting
+   - Set up monitoring
+
+2. Deploy to staging environment
+   - Set up AWS/GCP account
+   - Deploy with Docker Compose initially
+   - Configure domain and SSL
+
+3. User testing
+   - Internal testing with team
+   - Gather feedback
+   - Iterate on UX
+
+================================================================================
+RESOURCE REQUIREMENTS
+================================================================================
+
+Immediate Needs:
+---------------
+- Frontend Developer (React/Next.js)
+- DevOps Engineer (AWS/Kubernetes)
+- UI/UX Designer
+- QA Engineer
+
+Infrastructure Costs (Monthly):
+------------------------------
+- Development: ~$500
+  - AWS EC2/RDS/ElastiCache
+  - MongoDB Atlas
+  - Elasticsearch Cloud
+  
+- Production: ~$3,000-5,000
+  - Multi-region deployment
+  - CDN
+  - Monitoring tools
+  - Backup and DR
+
+Third-Party Services:
+--------------------
+- Stripe: Payment processing (2.9% + $0.30)
+- SendGrid: Email ($15-80/month)
+- Twilio: SMS notifications ($0.0075/SMS)
+- Cloudflare: CDN and DDoS (Free-$200)
+- Sentry: Error tracking ($26-80/month)
+
+================================================================================
+RISK MITIGATION
+================================================================================
+
+Technical Risks:
+---------------
+1. Platform API changes
+   - Mitigation: Abstract platform interfaces, version APIs
+   
+2. Scaling challenges
+   - Mitigation: Horizontal scaling design, caching strategy
+   
+3. Data quality issues
+   - Mitigation: Validation pipelines, ML-based cleaning
+
+Legal Risks:
+-----------
+1. Platform Terms violations
+   - Mitigation: Legal review, compliance monitoring
+   
+2. Copyright concerns
+   - Mitigation: No image storage, proper attribution
+   
+3. Data privacy
+   - Mitigation: GDPR compliance, data minimization
+
+Business Risks:
+--------------
+1. Platform blocking
+   - Mitigation: Multiple data sources, official APIs
+   
+2. Competition
+   - Mitigation: Unique features, superior UX
+   
+3. Customer acquisition
+   - Mitigation: SEO focus, referral program
+
+================================================================================
+SUCCESS METRICS
+================================================================================
+
+Technical KPIs:
+--------------
+- API response time < 200ms (p95)
+- 99.9% uptime SLA
+- < 2% error rate
+- > 80% cache hit rate
+- < 3s page load time
+
+Business KPIs:
+-------------
+- 10,000 MAU within 3 months
+- 100,000 listings indexed
+- 5% click-through rate
+- 2% conversion rate
+- $50 average order value
+
+User Experience KPIs:
+--------------------
+- < 3 clicks to purchase
+- > 4.5 app store rating
+- < 24hr support response
+- > 40% returning users
+- > 60 NPS score
+
+================================================================================
+CONCLUSION
+================================================================================
+
+This updated plan reflects the significant progress already made and provides 
+a clear, pragmatic path forward. The backend infrastructure is robust and 
+ahead of schedule, allowing us to focus on:
+
+1. Completing service APIs
+2. Building the frontend
+3. Integrating data sources
+4. Preparing for production
+
+The modular architecture and comprehensive testing ensure we can iterate 
+quickly while maintaining quality. With the addition of 2-3 team members, 
+we can achieve MVP within 3-4 months and full platform within 8-10 months.
+
+Key Success Factors:
+- Leverage existing infrastructure strengths
+- Focus on user-facing features
+- Maintain legal compliance
+- Iterate based on user feedback
+- Scale team strategically
+
+Next Review Date: End of Week 2 (adjust based on progress)

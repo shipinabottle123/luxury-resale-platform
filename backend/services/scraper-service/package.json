@@ -1,0 +1,46 @@
+{
+  "name": "scraper-service",
+  "version": "1.0.0",
+  "description": "Data acquisition service for luxury resale platforms",
+  "main": "dist/index.js",
+  "scripts": {
+    "dev": "nodemon --exec ts-node src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "test": "jest"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "puppeteer": "^23.11.1",
+    "playwright": "^1.42.1",
+    "axios": "^1.6.8",
+    "cheerio": "^1.0.0-rc.12",
+    "p-queue": "^8.0.1",
+    "robots-parser": "^3.0.1",
+    "user-agents": "^1.1.0",
+    "mongodb": "^6.5.0",
+    "@elastic/elasticsearch": "^8.12.2",
+    "redis": "^4.6.13",
+    "winston": "^3.13.0",
+    "dotenv": "^16.4.5",
+    "joi": "^17.12.2",
+    "cron": "^3.1.6",
+    "cors": "^2.8.5",
+    "helmet": "^7.1.0",
+    "compression": "^1.7.4",
+    "express-rate-limit": "^7.1.5",
+    "zod": "^3.22.4"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.21",
+    "@types/user-agents": "^1.0.4",
+    "@types/cors": "^2.8.17",
+    "@types/compression": "^1.7.5",
+    "@types/node": "^20.11.0",
+    "nodemon": "^3.0.2",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.3.3",
+    "jest": "^29.7.0",
+    "@types/jest": "^29.5.11"
+  }
+}

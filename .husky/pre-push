@@ -1,0 +1,49 @@
+#!/usr/bin/env sh
+. "$(dirname -- "$0")/_/husky.sh"
+
+echo "🔍 Running pre-push checks..."
+
+# Move to backend directory
+cd backend
+
+# Run tests
+echo "📝 Running tests..."
+npm test --silent
+if [ $? -ne 0 ]; then
+  echo "❌ Tests failed. Push aborted."
+  exit 1
+fi
+
+# Run linting
+echo "🎨 Checking code style..."
+npm run lint --silent
+if [ $? -ne 0 ]; then
+  echo "❌ Linting failed. Push aborted."
+  exit 1
+fi
+
+# Check for console.log statements (excluding test files)
+echo "🔍 Checking for console.log statements..."
+CONSOLE_LOGS=$(git diff HEAD --name-only | xargs grep -l "console\.log" 2>/dev/null | grep -v ".test." | grep -v ".spec." | grep -v "scripts/")
+if [ ! -z "$CONSOLE_LOGS" ]; then
+  echo "⚠️  Warning: console.log statements found in:"
+  echo "$CONSOLE_LOGS"
+  echo "Consider removing them before pushing."
+fi
+
+# Check branch naming
+BRANCH=$(git rev-parse --abbrev-ref HEAD)
+VALID_BRANCH_REGEX="^(main|develop|(feature|bugfix|hotfix|release|chore)\/[a-zA-Z0-9-]+)$"
+
+if ! echo "$BRANCH" | grep -qE "$VALID_BRANCH_REGEX"; then
+  echo "⚠️  Warning: Branch name '$BRANCH' does not follow naming conventions."
+  echo "   Recommended: feature/*, bugfix/*, hotfix/*, release/*, or chore/*"
+fi
+
+# Check test coverage if configured
+if [ -f "jest.config.js" ]; then
+  echo "📊 Checking test coverage..."
+  npm run test:coverage -- --silent --coverageReporters=text-summary
+fi
+
+echo "✅ All pre-push checks passed!"
